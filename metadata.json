@@ -1,0 +1,6 @@
+{
+  "name": "CineForge Studio",
+  "description": "AI-powered video production studio with character design, reference-guided keyframes, voiceover synthesis, image-to-video animation, multi-account YouTube publishing, and live channel analytics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

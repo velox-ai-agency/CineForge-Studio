@@ -1,0 +1,249 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isVerifiedOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId && request.auth.token.email_verified == true;
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidStringArray(arr, maxItems, maxItemLen) {
+      return arr is list && arr.size() <= maxItems && (arr.size() == 0 || (arr[0] is string && arr[0].size() <= maxItemLen));
+    }
+
+    function isValidProject(data, userId) {
+      return data.ownerId is string &&
+        data.ownerId == userId &&
+        isValidId(data.ownerId) &&
+        isValidString(data.title, 1, 140) &&
+        (!('topic' in data) || isValidString(data.topic, 0, 1000)) &&
+        data.aspectRatio in ['16:9', '9:16'] &&
+        (!('targetChannelId' in data) || isValidString(data.targetChannelId, 0, 128)) &&
+        (!('characterIds' in data) || isValidStringArray(data.characterIds, 20, 128)) &&
+        (!('scenarioConfirmed' in data) || data.scenarioConfirmed is bool) &&
+        (!('flowProjectUrl' in data) || isValidString(data.flowProjectUrl, 0, 500)) &&
+        data.status in ['draft', 'in_production', 'ready_to_publish', 'published'] &&
+        (!('youtubeTitle' in data) || isValidString(data.youtubeTitle, 0, 120)) &&
+        (!('youtubeDescription' in data) || isValidString(data.youtubeDescription, 0, 5000)) &&
+        (!('youtubeKeywords' in data) || isValidStringArray(data.youtubeKeywords, 25, 60)) &&
+        data.privacyStatus in ['private', 'unlisted', 'public'] &&
+        (!('uploadedVideoId' in data) || isValidString(data.uploadedVideoId, 0, 64)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidScene(data, userId, projectId) {
+      return data.ownerId is string &&
+        data.ownerId == userId &&
+        isValidId(data.ownerId) &&
+        data.projectId is string &&
+        data.projectId == projectId &&
+        isValidId(data.projectId) &&
+        data.order is number &&
+        data.order >= 0 &&
+        data.order <= 500 &&
+        isValidString(data.title, 1, 140) &&
+        (!('narrationText' in data) || isValidString(data.narrationText, 0, 2000)) &&
+        (!('characterIds' in data) || isValidStringArray(data.characterIds, 10, 128)) &&
+        (!('imagePrompt' in data) || isValidString(data.imagePrompt, 0, 2000)) &&
+        (!('imageUrl' in data) || isValidString(data.imageUrl, 0, 2000)) &&
+        data.imageStatus in ['idle', 'generating', 'pending_review', 'confirmed'] &&
+        (!('voiceUrl' in data) || isValidString(data.voiceUrl, 0, 2000)) &&
+        data.voiceStatus in ['idle', 'generating', 'pending_review', 'confirmed'] &&
+        (!('motionStyle' in data) || isValidString(data.motionStyle, 0, 120)) &&
+        (!('motionPrompt' in data) || isValidString(data.motionPrompt, 0, 1000)) &&
+        (!('videoUrl' in data) || isValidString(data.videoUrl, 0, 2000)) &&
+        data.videoStatus in ['idle', 'generating', 'pending_review', 'confirmed'] &&
+        data.durationSec is number &&
+        data.durationSec >= 1 &&
+        data.durationSec <= 120 &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidCharacter(data, userId) {
+      return data.ownerId is string &&
+        data.ownerId == userId &&
+        isValidId(data.ownerId) &&
+        isValidString(data.name, 1, 80) &&
+        (!('role' in data) || isValidString(data.role, 0, 120)) &&
+        (!('visualPrompt' in data) || isValidString(data.visualPrompt, 0, 2000)) &&
+        isValidString(data.voiceName, 1, 40) &&
+        (!('voiceStyle' in data) || isValidString(data.voiceStyle, 0, 300)) &&
+        (!('referenceImageUrl' in data) || isValidString(data.referenceImageUrl, 0, 2000)) &&
+        (!('bodyImageUrl' in data) || isValidString(data.bodyImageUrl, 0, 2000)) &&
+        (!('sampleAudioUrl' in data) || isValidString(data.sampleAudioUrl, 0, 2000)) &&
+        data.status in ['pending_review', 'confirmed'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidChannelProfile(data, userId) {
+      return data.ownerId is string &&
+        data.ownerId == userId &&
+        isValidId(data.ownerId) &&
+        isValidString(data.channelId, 1, 128) &&
+        isValidString(data.accountEmail, 3, 200) &&
+        isValidString(data.title, 1, 160) &&
+        (!('handle' in data) || isValidString(data.handle, 0, 100)) &&
+        (!('thumbnailUrl' in data) || isValidString(data.thumbnailUrl, 0, 1000)) &&
+        (!('subscriberCount' in data) || (data.subscriberCount is number && data.subscriberCount >= 0)) &&
+        (!('videoCount' in data) || (data.videoCount is number && data.videoCount >= 0)) &&
+        data.defaultPrivacy in ['private', 'unlisted', 'public'] &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    function isValidAssistantSettings(data, userId) {
+      return data.ownerId is string &&
+        data.ownerId == userId &&
+        isValidId(data.ownerId) &&
+        data.providerType in ['gemini', 'openrouter', 'openai_compatible', 'local_llm', 'hermes_agent'] &&
+        (!('endpointUrl' in data) || isValidString(data.endpointUrl, 0, 500)) &&
+        (!('modelName' in data) || isValidString(data.modelName, 0, 120)) &&
+        (!('mediaEndpointUrl' in data) || isValidString(data.mediaEndpointUrl, 0, 500)) &&
+        data.createdAt is timestamp &&
+        data.updatedAt is timestamp;
+    }
+
+    match /users/{userId}/projects/{projectId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(projectId) && (resource == null || existing().ownerId == request.auth.uid);
+      allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId) &&
+        isValidId(projectId) &&
+        incoming().keys().hasAll(['ownerId', 'title', 'aspectRatio', 'status', 'privacyStatus', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['ownerId', 'title', 'topic', 'aspectRatio', 'targetChannelId', 'characterIds', 'scenarioConfirmed', 'flowProjectUrl', 'status', 'youtubeTitle', 'youtubeDescription', 'youtubeKeywords', 'privacyStatus', 'uploadedVideoId', 'createdAt', 'updatedAt']) &&
+        isValidProject(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId) &&
+        isValidId(projectId) &&
+        isValidProject(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        (
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'topic', 'aspectRatio', 'targetChannelId', 'characterIds', 'scenarioConfirmed', 'flowProjectUrl', 'status', 'updatedAt']) ||
+          incoming().diff(existing()).affectedKeys().hasOnly(['youtubeTitle', 'youtubeDescription', 'youtubeKeywords', 'privacyStatus', 'status', 'uploadedVideoId', 'targetChannelId', 'updatedAt'])
+        );
+      allow delete: if isVerifiedOwner(userId) && isValidId(projectId) && existing().ownerId == request.auth.uid;
+
+      match /scenes/{sceneId} {
+        allow get: if isVerifiedOwner(userId) && isValidId(projectId) && isValidId(sceneId) && (resource == null || existing().ownerId == request.auth.uid);
+        allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+        allow create: if isVerifiedOwner(userId) &&
+          isValidId(projectId) &&
+          isValidId(sceneId) &&
+          incoming().keys().hasAll(['ownerId', 'projectId', 'order', 'title', 'imageStatus', 'voiceStatus', 'videoStatus', 'durationSec', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['ownerId', 'projectId', 'order', 'title', 'narrationText', 'characterIds', 'imagePrompt', 'imageUrl', 'imageStatus', 'voiceUrl', 'voiceStatus', 'motionStyle', 'motionPrompt', 'videoUrl', 'videoStatus', 'durationSec', 'createdAt', 'updatedAt']) &&
+          isValidScene(incoming(), userId, projectId) &&
+          incoming().createdAt == request.time &&
+          incoming().updatedAt == request.time &&
+          exists(/databases/$(database)/documents/users/$(userId)/projects/$(projectId)) &&
+          get(/databases/$(database)/documents/users/$(userId)/projects/$(projectId)).data.ownerId == userId;
+        allow update: if isVerifiedOwner(userId) &&
+          isValidId(projectId) &&
+          isValidId(sceneId) &&
+          isValidScene(incoming(), userId, projectId) &&
+          incoming().ownerId == existing().ownerId &&
+          incoming().projectId == existing().projectId &&
+          incoming().createdAt == existing().createdAt &&
+          incoming().updatedAt == request.time &&
+          incoming().diff(existing()).affectedKeys().hasOnly([
+            'order', 'title', 'narrationText', 'characterIds',
+            'imagePrompt', 'imageUrl', 'imageStatus',
+            'voiceUrl', 'voiceStatus',
+            'motionStyle', 'motionPrompt', 'videoUrl', 'videoStatus',
+            'durationSec', 'updatedAt'
+          ]);
+        allow delete: if isVerifiedOwner(userId) && isValidId(projectId) && isValidId(sceneId) && existing().ownerId == request.auth.uid;
+      }
+    }
+
+    match /users/{userId}/characters/{characterId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(characterId) && (resource == null || existing().ownerId == request.auth.uid);
+      allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId) &&
+        isValidId(characterId) &&
+        incoming().keys().hasAll(['ownerId', 'name', 'voiceName', 'status', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['ownerId', 'name', 'role', 'visualPrompt', 'voiceName', 'voiceStyle', 'referenceImageUrl', 'bodyImageUrl', 'sampleAudioUrl', 'status', 'createdAt', 'updatedAt']) &&
+        isValidCharacter(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId) &&
+        isValidId(characterId) &&
+        isValidCharacter(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'role', 'visualPrompt', 'voiceName', 'voiceStyle', 'referenceImageUrl', 'bodyImageUrl', 'sampleAudioUrl', 'status', 'updatedAt']);
+      allow delete: if isVerifiedOwner(userId) && isValidId(characterId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /users/{userId}/channels/{channelId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(channelId) && (resource == null || existing().ownerId == request.auth.uid);
+      allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId) &&
+        isValidId(channelId) &&
+        incoming().keys().hasAll(['ownerId', 'channelId', 'accountEmail', 'title', 'defaultPrivacy', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['ownerId', 'channelId', 'accountEmail', 'title', 'handle', 'thumbnailUrl', 'subscriberCount', 'videoCount', 'defaultPrivacy', 'createdAt', 'updatedAt']) &&
+        isValidChannelProfile(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId) &&
+        isValidId(channelId) &&
+        isValidChannelProfile(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().channelId == existing().channelId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['accountEmail', 'title', 'handle', 'thumbnailUrl', 'subscriberCount', 'videoCount', 'defaultPrivacy', 'updatedAt']);
+      allow delete: if isVerifiedOwner(userId) && isValidId(channelId) && existing().ownerId == request.auth.uid;
+    }
+
+    match /users/{userId}/settings/{settingId} {
+      allow get: if isVerifiedOwner(userId) && isValidId(settingId) && (resource == null || existing().ownerId == request.auth.uid);
+      allow list: if isVerifiedOwner(userId) && resource.data.ownerId == request.auth.uid;
+      allow create: if isVerifiedOwner(userId) &&
+        isValidId(settingId) &&
+        incoming().keys().hasAll(['ownerId', 'providerType', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['ownerId', 'providerType', 'endpointUrl', 'modelName', 'mediaEndpointUrl', 'createdAt', 'updatedAt']) &&
+        isValidAssistantSettings(incoming(), userId) &&
+        incoming().createdAt == request.time &&
+        incoming().updatedAt == request.time;
+      allow update: if isVerifiedOwner(userId) &&
+        isValidId(settingId) &&
+        isValidAssistantSettings(incoming(), userId) &&
+        incoming().ownerId == existing().ownerId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().updatedAt == request.time &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['providerType', 'endpointUrl', 'modelName', 'mediaEndpointUrl', 'updatedAt']);
+      allow delete: if isVerifiedOwner(userId) && isValidId(settingId) && existing().ownerId == request.auth.uid;
+    }
+  }
+}

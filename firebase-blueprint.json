@@ -1,0 +1,130 @@
+{
+  "entities": {
+    "Project": {
+      "title": "Project",
+      "description": "A video production project owned by an authenticated user.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "topic": { "type": "string", "maxLength": 1000 },
+        "aspectRatio": { "type": "string", "enum": ["16:9", "9:16"] },
+        "targetChannelId": { "type": "string", "maxLength": 128 },
+        "characterIds": { "type": "array", "description": "Up to 20 confirmed scenario character IDs" },
+        "scenarioConfirmed": { "type": "boolean" },
+        "flowProjectUrl": { "type": "string", "maxLength": 500 },
+        "status": { "type": "string", "enum": ["draft", "in_production", "ready_to_publish", "published"] },
+        "youtubeTitle": { "type": "string", "maxLength": 120 },
+        "youtubeDescription": { "type": "string", "maxLength": 5000 },
+        "youtubeKeywords": { "type": "array", "description": "Up to 25 SEO keyword strings" },
+        "privacyStatus": { "type": "string", "enum": ["private", "unlisted", "public"] },
+        "uploadedVideoId": { "type": "string", "maxLength": 64 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "title", "aspectRatio", "status", "privacyStatus", "createdAt", "updatedAt"]
+    },
+    "Scene": {
+      "title": "Scene",
+      "description": "An individual step-gated scene belonging to a Project.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "projectId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "order": { "type": "number" },
+        "title": { "type": "string", "minLength": 1, "maxLength": 140 },
+        "narrationText": { "type": "string", "maxLength": 2000 },
+        "characterIds": { "type": "array", "description": "Up to 10 referenced character IDs" },
+        "imagePrompt": { "type": "string", "maxLength": 2000 },
+        "imageUrl": { "type": "string", "maxLength": 2000 },
+        "imageStatus": { "type": "string", "enum": ["idle", "generating", "pending_review", "confirmed"] },
+        "voiceUrl": { "type": "string", "maxLength": 2000 },
+        "voiceStatus": { "type": "string", "enum": ["idle", "generating", "pending_review", "confirmed"] },
+        "motionStyle": { "type": "string", "maxLength": 120 },
+        "motionPrompt": { "type": "string", "maxLength": 1000 },
+        "videoUrl": { "type": "string", "maxLength": 2000 },
+        "videoStatus": { "type": "string", "enum": ["idle", "generating", "pending_review", "confirmed"] },
+        "durationSec": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "projectId", "order", "title", "imageStatus", "voiceStatus", "videoStatus", "durationSec", "createdAt", "updatedAt"]
+    },
+    "Character": {
+      "title": "Character",
+      "description": "Reusable character sheet with visual reference and voice persona.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "name": { "type": "string", "minLength": 1, "maxLength": 80 },
+        "role": { "type": "string", "maxLength": 120 },
+        "visualPrompt": { "type": "string", "maxLength": 2000 },
+        "voiceName": { "type": "string", "maxLength": 40 },
+        "voiceStyle": { "type": "string", "maxLength": 300 },
+        "referenceImageUrl": { "type": "string", "maxLength": 2000 },
+        "bodyImageUrl": { "type": "string", "maxLength": 2000 },
+        "sampleAudioUrl": { "type": "string", "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["pending_review", "confirmed"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "name", "voiceName", "status", "createdAt", "updatedAt"]
+    },
+    "ChannelProfile": {
+      "title": "ChannelProfile",
+      "description": "Connected YouTube channel profile linked to one of the user's Google accounts.",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "channelId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "accountEmail": { "type": "string", "maxLength": 200 },
+        "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "handle": { "type": "string", "maxLength": 100 },
+        "thumbnailUrl": { "type": "string", "maxLength": 1000 },
+        "subscriberCount": { "type": "number" },
+        "videoCount": { "type": "number" },
+        "defaultPrivacy": { "type": "string", "enum": ["private", "unlisted", "public"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "channelId", "accountEmail", "title", "defaultPrivacy", "createdAt", "updatedAt"]
+    },
+    "AssistantSettings": {
+      "title": "AssistantSettings",
+      "description": "Configured AI Assistant and external media bridge settings (no secret tokens stored).",
+      "type": "object",
+      "properties": {
+        "ownerId": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "providerType": { "type": "string", "enum": ["gemini", "openrouter", "openai_compatible", "local_llm", "hermes_agent"] },
+        "endpointUrl": { "type": "string", "maxLength": 500 },
+        "modelName": { "type": "string", "maxLength": 120 },
+        "mediaEndpointUrl": { "type": "string", "maxLength": 500 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ownerId", "providerType", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/Project" },
+      "description": "User-owned video production projects."
+    },
+    "/users/{userId}/projects/{projectId}/scenes/{sceneId}": {
+      "schema": { "$ref": "#/entities/Scene" },
+      "description": "Step-by-step scenes nested under each video project."
+    },
+    "/users/{userId}/characters/{characterId}": {
+      "schema": { "$ref": "#/entities/Character" },
+      "description": "User-owned reusable character definitions."
+    },
+    "/users/{userId}/channels/{channelId}": {
+      "schema": { "$ref": "#/entities/ChannelProfile" },
+      "description": "Connected YouTube channel profiles across Google accounts."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/AssistantSettings" },
+      "description": "User AI assistant and external endpoint preferences."
+    }
+  }
+}
